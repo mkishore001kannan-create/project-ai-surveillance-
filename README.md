@@ -40,7 +40,7 @@ Start the secure frontend and API together:
 npm run dev:full
 ```
 
-The setup command creates `.env` automatically on first run and prints a generated admin password:
+The setup command creates `.env` automatically on first run and stores a generated admin password there:
 
 ```bash
 npm run setup
@@ -81,7 +81,7 @@ Never commit `.env`, passwords, JWT secrets, bot tokens, or private keys. The re
 
 ## Default local login
 
-The first-run setup generates the administrator password and prints it in the terminal. Use the displayed password with the configured `ADMIN_EMAIL`.
+The first-run setup stores the generated administrator password in the local, ignored `.env` file. The password is not printed. Use the value in that file with the configured `ADMIN_EMAIL`, and keep the file private.
 
 Do not use development credentials in production. Change the administrator password before exposing the application publicly.
 

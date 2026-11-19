@@ -44,6 +44,5 @@ fs.writeFileSync(envPath, env);
 
 console.log(`Sentinel setup complete. Admin email: ${values.ADMIN_EMAIL}`);
 if (!password || password.startsWith('replace-')) {
-  console.log(`Generated admin password: ${adminPassword}`);
-  console.log('Save this password before closing the terminal.');
+  console.log('Generated admin password saved to the local .env file. Keep that file private.');
 }

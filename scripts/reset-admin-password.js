@@ -48,9 +48,4 @@ const updatedEnv = /^ADMIN_PASSWORD=.*$/m.test(envContent)
 fs.writeFileSync(envPath, updatedEnv);
 
 console.log(`Admin password reset for ${email}.`);
-if (requestedPassword) {
-  console.log('The requested password has been saved to the local environment and database.');
-} else {
-  console.log(`New password: ${password}`);
-  console.log('Save this password now; it is shown only once.');
-}
+console.log('The password was saved to the local environment and database. Keep the .env file private.');

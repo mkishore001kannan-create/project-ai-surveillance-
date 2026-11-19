@@ -15,8 +15,7 @@ const Dashboard = () => {
   const [users, setUsers] = useState([]);
   const [newUser, setNewUser] = useState({ email: '', password: '', role: 'operator' });
   const [userError, setUserError] = useState('');
-  const [createdCredentials, setCreatedCredentials] = useState(null);
-  const [credentialMessage, setCredentialMessage] = useState('');
+  const [userMessage, setUserMessage] = useState('');
   const [cameras, setCameras] = useState([]);
   const [cameraError, setCameraError] = useState('');
   const [newCamera, setNewCamera] = useState({ name: '', streamUrl: '', location: '', description: '', sourceType: 'publisher' });
@@ -58,22 +57,15 @@ const Dashboard = () => {
 
   const createUser = async (e) => {
     e.preventDefault();
-    setUserError(''); setCreatedCredentials(null); setCredentialMessage('');
+    setUserError('');
+    setUserMessage('');
     try {
       const { id, email, role } = await apiRequest('/api/users', { method: 'POST', body: JSON.stringify(newUser) });
       setUsers((c) => [{ id, email, role, active: 1 }, ...c]);
-      setCreatedCredentials({ email, password: newUser.password });
       setNewUser({ email: '', password: '', role: 'operator' });
+      setUserMessage(`${email} was added. Share the temporary password through a secure channel.`);
       soundFX.playSuccess();
     } catch (err) { setUserError(err.message); }
-  };
-
-  const copyCreatedPassword = async () => {
-    try {
-      await navigator.clipboard.writeText(createdCredentials.password);
-      setCredentialMessage('Password copied.');
-      soundFX.playClick();
-    } catch { setCredentialMessage('Select and copy the password manually.'); }
   };
 
   const registerCamera = async (e) => {
@@ -259,19 +251,7 @@ const Dashboard = () => {
               <button className="test-btn primary-action" type="submit">Add user</button>
             </form>
             {userError && <p className="error-notification">{userError}</p>}
-            {createdCredentials && (
-              <div className="created-credentials" aria-live="polite">
-                <div><strong>User created</strong><span>{createdCredentials.email}</span></div>
-                <label htmlFor="created-user-password">Temporary password</label>
-                <code id="created-user-password" tabIndex="0">{createdCredentials.password}</code>
-                <div className="credential-actions">
-                  <button className="test-btn" type="button" onClick={copyCreatedPassword}>Copy password</button>
-                  <button className="text-link" type="button" onClick={() => { setCreatedCredentials(null); setCredentialMessage(''); }}>Dismiss</button>
-                  {credentialMessage && <span role="status">{credentialMessage}</span>}
-                </div>
-                <small>Share this password securely and ask the user to change it after first login.</small>
-              </div>
-            )}
+            {userMessage && <p className="success-notification" role="status">{userMessage}</p>}
             <div className="user-list">
               {users.map((user) => (
                 <div className="user-row" key={user.id}>

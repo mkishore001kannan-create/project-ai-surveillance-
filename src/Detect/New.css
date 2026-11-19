@@ -227,6 +227,11 @@
   font-size: 0.8rem;
   margin-top: 8px;
 }
+.success-notification {
+  color: var(--success);
+  font-size: 0.8rem;
+  margin-top: 8px;
+}
 .hero-strip {
   margin-bottom: 18px; padding: 24px 28px; display: flex; justify-content: space-between; align-items: center;
   border: 1px solid rgba(6,182,212,.22); border-radius: var(--radius-xl);
@@ -401,12 +406,6 @@
 .user-row { display: grid; grid-template-columns: 1fr 90px 70px; gap: 8px; padding: 9px 0; border-top: 1px solid var(--border); font-size: .75rem; }
 .user-row strong { color: var(--primary-light); text-transform: capitalize; font-size: .68rem; }
 .user-row em { color: var(--text-muted); font-size: .68rem; font-style: normal; }
-.created-credentials { display: grid; gap: 8px; margin: 14px 0; padding: 14px; border: 1px solid rgba(34, 197, 94, .35); border-radius: 10px; background: rgba(34, 197, 94, .07); color: var(--text-primary); }
-.created-credentials > div:first-child { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.created-credentials label, .created-credentials small { color: var(--text-secondary); font-size: .72rem; }
-.created-credentials code { width: fit-content; max-width: 100%; overflow-wrap: anywhere; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); color: var(--text-primary); user-select: all; }
-.credential-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.credential-actions [role="status"] { color: var(--text-secondary); font-size: .72rem; }
 .camera-admin-card { margin-top: 18px; min-height: auto; }
 .camera-note { max-width: none !important; margin: 12px 0 !important; color: var(--warning) !important; }
 .camera-form { display: grid; grid-template-columns: 1fr 1.2fr 1fr .8fr auto; gap: 8px; margin: 16px 0; }
@@ -1152,7 +1151,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: none;
 }
 .user-row { padding: 12px 4px; align-items: center; }
-.created-credentials { border-radius: var(--radius); }
 .camera-registry-row { padding: 14px 4px; }
 .camera-registry-row > div:first-child { min-width: 0; }
 .camera-registry-row small { line-height: 1.45; overflow-wrap: anywhere; }
