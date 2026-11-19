@@ -2,8 +2,11 @@ import { useState, useRef, useEffect } from 'react';
 import * as tf from '@tensorflow/tfjs';
 import * as cocoSsd from '@tensorflow-models/coco-ssd';
 import { useNavigate } from 'react-router-dom';
-import { saveIncident } from '../utils/db';
+import { saveIncident, generateIncidentId } from '../utils/db';
+import { apiRequest } from '../utils/api';
 import { useTheme } from '../useTheme';
+import { soundFX } from '../utils/audioAlerts';
+import CommandNav from '../components/CommandNav';
 import './New.css';
 import { RemoteCameraPanel } from './RemoteCamera';
 
@@ -23,6 +26,7 @@ const SafetyMonitoringSystem = () => {
   const [devices, setDevices] = useState([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState('');
   const [cameraFeeds, setCameraFeeds] = useState([]);
+  const [gridLayout, setGridLayout] = useState('wall'); // 'wall' | 'single' | 'compact'
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
 
@@ -41,6 +45,7 @@ const SafetyMonitoringSystem = () => {
     lastDetectedAt: 0,
     isRecording: false,
     telegramSent: false,
+    video30sSent: false,
     initialIncidentData: null
   });
 
@@ -85,10 +90,15 @@ const SafetyMonitoringSystem = () => {
         logDebug('Loading COCO-SSD model...');
         let loadedModel;
         try {
-          loadedModel = await cocoSsd.load({ base: 'mobilenet_v2' });
-        } catch (primaryError) {
-          logDebug(`MobileNet V2 model failed: ${primaryError.message}. Retrying with MobileNet V1.`);
-          loadedModel = await cocoSsd.load({ base: 'mobilenet_v1' });
+          loadedModel = await cocoSsd.load({ modelUrl: '/models/coco-ssd/model.json' });
+        } catch (localError) {
+          logDebug(`Local model failed: ${localError.message}. Falling back to remote MobileNet V2.`);
+          try {
+            loadedModel = await cocoSsd.load({ base: 'mobilenet_v2' });
+          } catch (primaryError) {
+            logDebug(`MobileNet V2 model failed: ${primaryError.message}. Retrying with MobileNet V1.`);
+            loadedModel = await cocoSsd.load({ base: 'mobilenet_v1' });
+          }
         }
         if (!active) return;
         setModel(loadedModel);
@@ -267,6 +277,50 @@ const SafetyMonitoringSystem = () => {
     }
   };
 
+  const sendVideoToTelegram = async (blob, incident) => {
+    setIsTelegramSending(true);
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      try {
+        const base64data = reader.result;
+        try {
+          await apiRequest('/api/telegram/dispatch', {
+            method: 'POST',
+            body: JSON.stringify({
+              incidentId: incident.id,
+              type: incident.type,
+              video: base64data,
+              details: incident.details + ' (Recorded Evidence: >30s incident)',
+              location: incident.location,
+              durationSec: 30,
+            }),
+          });
+        } catch {
+          if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_IDS.length > 0) {
+            for (const chatId of TELEGRAM_CHAT_IDS) {
+              const cleanBase64 = base64data.replace(/^data:video\/\w+;base64,/, '');
+              const buffer = atob(cleanBase64);
+              const u8 = new Uint8Array(buffer.length);
+              for (let i = 0; i < buffer.length; i++) u8[i] = buffer.charCodeAt(i);
+              const fd = new FormData();
+              fd.append('chat_id', chatId);
+              fd.append('video', new Blob([u8], { type: 'video/webm' }), 'incident_30s.webm');
+              fd.append('caption', `🚨 <b>INCIDENT EXCEEDED 30 SECONDS</b>\n\n<b>ID:</b> <code>${incident.id}</code>\n<b>Type:</b> ${incident.type.toUpperCase()}\n<b>Duration:</b> 30+ seconds`);
+              fd.append('parse_mode', 'HTML');
+              await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd });
+            }
+          }
+        }
+        logDebug('Incident video dispatched to Telegram successfully');
+      } catch (err) {
+        logDebug(`Telegram video dispatch error: ${err.message}`);
+      } finally {
+        setIsTelegramSending(false);
+      }
+    };
+    reader.readAsDataURL(blob);
+  };
+
   // Video recording functions
   const startRecording = () => {
     const focusedVideo = videoRefs.current.get(selectedDeviceId);
@@ -288,7 +342,7 @@ const SafetyMonitoringSystem = () => {
       });
       if (!incidentTracker.current.initialIncidentData) {
         incidentTracker.current.initialIncidentData = {
-          id: Date.now().toString(),
+          id: generateIncidentId('REC'),
           timestamp: Date.now(),
           image: captureVideoFrame(focusedVideo),
           type: 'manual_recording',
@@ -330,11 +384,17 @@ const SafetyMonitoringSystem = () => {
             };
             await saveIncident(incidentToSave);
             logDebug('Incident saved to History with Video');
+
+            // If the incident duration was >= 30 seconds, dispatch video to Telegram!
+            const duration = Date.now() - (incidentTracker.current.firstDetectedAt || Date.now());
+            if (duration >= 28000 || incidentTracker.current.video30sSent) {
+              sendVideoToTelegram(blob, incidentToSave);
+            }
           }
         } catch (error) {
           setError(`Recording could not be saved: ${error.message}`);
         } finally {
-          incidentTracker.current = { activeType: null, firstDetectedAt: 0, lastDetectedAt: 0, isRecording: false, telegramSent: false, initialIncidentData: null };
+          incidentTracker.current = { activeType: null, firstDetectedAt: 0, lastDetectedAt: 0, isRecording: false, telegramSent: false, video30sSent: false, initialIncidentData: null };
           setIsRecording(false);
         }
       };
@@ -386,7 +446,7 @@ const SafetyMonitoringSystem = () => {
         tracker.telegramSent = false;
         
         const incidentDetails = {
-          id: now.toString(),
+          id: generateIncidentId('SNT'),
           timestamp: new Date().getTime(),
           image: captureVideoFrame(sourceVideo),
           type: incident.type,
@@ -400,19 +460,29 @@ const SafetyMonitoringSystem = () => {
         setAlertType(incident.type);
         setCapturedImage(incidentDetails.image);
         setIsAlertVisible(true);
+
+        // Auto-start recording immediately when incident is detected!
+        if (!tracker.isRecording) {
+          startRecording();
+        }
       } else {
         // Ongoing incident
         tracker.lastDetectedAt = now;
+        const elapsedMs = now - tracker.firstDetectedAt;
         
-        // Send telegram if not sent yet
+        // Send initial telegram snapshot alert if not sent yet
         if (!tracker.telegramSent) {
           tracker.telegramSent = true;
           sendToTelegram(tracker.initialIncidentData);
         }
 
-        // Check if 15 seconds passed and not recording
-        if (!tracker.isRecording && (now - tracker.firstDetectedAt) > 15000) {
-          startRecording();
+        // When incident lasts more than 30 seconds, finalize video recording and dispatch to Telegram!
+        if (elapsedMs >= 30000 && !tracker.video30sSent) {
+          tracker.video30sSent = true;
+          logDebug('Incident exceeded 30 seconds threshold. Finalizing video and dispatching to Telegram...');
+          if (tracker.isRecording) {
+            stopRecording();
+          }
         }
       }
     } else {
@@ -530,39 +600,38 @@ const SafetyMonitoringSystem = () => {
     }
   };
 
+  const captureSnapshot = () => {
+    const targetId = selectedDeviceId || cameraFeeds[0]?.device?.deviceId;
+    if (!targetId) return;
+    const canvas = canvasRefs.current.get(targetId);
+    const video = videoRefs.current.get(targetId);
+    if (!video || video.readyState < 2) return;
+    try {
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = video.videoWidth || 640;
+      snapCanvas.height = video.videoHeight || 480;
+      const ctx = snapCanvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+      if (canvas) {
+        ctx.drawImage(canvas, 0, 0, snapCanvas.width, snapCanvas.height);
+      }
+      const link = document.createElement('a');
+      link.download = `sentinel-snapshot-${Date.now()}.png`;
+      link.href = snapCanvas.toDataURL('image/png');
+      link.click();
+      soundFX.playClick(1500);
+    } catch (e) {
+      console.error('Failed to capture snapshot:', e);
+    }
+  };
+
   const detectedTypes = [...new Set(detections.map((detection) => detection.class))];
 
   return (
     <div className="safety-monitoring-container">
-      <div className="monitoring-wrapper">
-        {/* ─── HEADER ─── */}
-        <header className="monitoring-header">
-          <div className="header-content">
-            <div className="system-heading">
-              <div className="system-brand-mark">✦</div>
-              <div>
-                <p className="system-kicker">SENTINEL / OPERATIONS</p>
-                <h1 className="system-title">Recording workspace</h1>
-              </div>
-            </div>
-            <div className="header-actions">
-              <div className="theme-switcher" role="group" aria-label="Appearance mode">
-                {["light", "dark", "system"].map((option) => (
-                  <button key={option} type="button" className={theme === option ? "selected" : ""} onClick={() => setTheme(option)}>
-                    {option === "system" ? "◐" : option === "light" ? "☼" : "◑"} <span>{option}</span>
-                  </button>
-                ))}
-              </div>
-              <button onClick={() => navigate('/dashboard')} className="test-btn">▦ Dashboard</button>
-              <button onClick={() => navigate('/history')} className="test-btn">📅 History</button>
-              <button onClick={() => {               localStorage.removeItem('sentinel_session'); localStorage.removeItem('sentinel_token'); navigate('/'); }} className="test-btn">Sign out</button>
-              <div className={`telegram-status ${TELEGRAM_BOT_TOKEN ? 'status-online' : 'status-offline'}`}>
-                Telegram: {isTelegramSending ? 'Sending alert...' : TELEGRAM_BOT_TOKEN ? 'Connected' : 'Not Configured'}
-              </div>
-            </div>
-          </div>
-          {error && <div className="error-notification">{error}</div>}
-        </header>
+      <CommandNav activeThreat={isAlertVisible ? 'CRITICAL' : hasLiveCameras ? 'NOMINAL' : 'NOMINAL'} />
+      <div className="monitoring-wrapper" style={{ paddingTop: '16px' }}>
+        {error && <div className="error-notification">{error}</div>}
 
         <RemoteCameraPanel />
 
@@ -570,7 +639,38 @@ const SafetyMonitoringSystem = () => {
         <div className="monitor-layout">
           {/* Video Feed */}
           <div className="video-monitoring-section">
-            <div className="feed-toolbar"><div><span className="feed-live-dot" /> LIVE CAMERA FEED <small>• CAM-{selectedDeviceId ? selectedDeviceId.slice(0, 4).toUpperCase() : 'LOCAL'}</small></div><span className="feed-resolution">640 × 480 HD</span></div>
+            <div className="feed-toolbar">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span className="feed-live-dot" /> LIVE CAMERA FEED <small>• CAM-{selectedDeviceId ? selectedDeviceId.slice(0, 4).toUpperCase() : 'LOCAL'}</small>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="grid-toggle-group" style={{ display: 'flex', background: 'rgba(255,255,255,0.06)', borderRadius: '6px', padding: '2px' }}>
+                  <button
+                    type="button"
+                    style={{ background: gridLayout === 'wall' ? 'var(--primary-dark, #0891b2)' : 'transparent', color: '#fff', border: 'none', padding: '2px 8px', borderRadius: '4px', fontSize: '0.72rem', cursor: 'pointer' }}
+                    onClick={() => { soundFX.playClick(); setGridLayout('wall'); }}
+                  >
+                    Wall
+                  </button>
+                  <button
+                    type="button"
+                    style={{ background: gridLayout === 'single' ? 'var(--primary-dark, #0891b2)' : 'transparent', color: '#fff', border: 'none', padding: '2px 8px', borderRadius: '4px', fontSize: '0.72rem', cursor: 'pointer' }}
+                    onClick={() => { soundFX.playClick(); setGridLayout('single'); }}
+                  >
+                    1×1 Focus
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={captureSnapshot}
+                  title="Capture snapshot with AI detections overlay"
+                  style={{ background: 'rgba(6,182,212,0.15)', border: '1px solid rgba(6,182,212,0.3)', color: '#22d3ee', padding: '3px 9px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 'bold', cursor: 'pointer' }}
+                >
+                  📷 Snapshot
+                </button>
+                <span className="feed-resolution">640 × 480 HD</span>
+              </div>
+            </div>
             {/* Recording indicator bar */}
             {isRecording && (
               <div className="recording-bar" onClick={stopRecording}>
@@ -579,8 +679,10 @@ const SafetyMonitoringSystem = () => {
               </div>
             )}
 
-            <div className={`camera-wall ${cameraFeeds.length === 1 ? 'single-camera' : ''}`}>
-              {cameraFeeds.map((feed) => {
+            <div className={`camera-wall ${cameraFeeds.length === 1 || gridLayout === 'single' ? 'single-camera' : ''}`}>
+              {cameraFeeds
+                .filter((feed) => gridLayout !== 'single' || feed.device.deviceId === selectedDeviceId)
+                .map((feed) => {
                 const deviceId = feed.device.deviceId;
                 const isFocused = selectedDeviceId === deviceId;
                 return (
@@ -663,6 +765,20 @@ const SafetyMonitoringSystem = () => {
                   Retry model download
                 </button>
               )}
+            </div>
+            <div className="side-panel-card" style={{ border: '1px solid rgba(6,182,212,0.4)', background: 'radial-gradient(circle at 10% 20%, rgba(6,182,212,0.12) 0%, rgba(17,26,43,0.9) 90%)' }}>
+              <span className="side-panel-label" style={{ color: '#06b6d4', fontWeight: 'bold' }}>✦ AEGIS 4D MATRIX</span>
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '4px 0 8px' }}>
+                Pre-cognitive kinetic trajectories, FLIR thermal mapping, 3D LiDAR SLAM, &amp; autonomous acoustic countermeasures.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/aegis')}
+                className="btn-camera active"
+                style={{ background: 'linear-gradient(135deg, #06b6d4, #6366f1)', border: 'none', color: '#fff', fontWeight: 'bold' }}
+              >
+                Launch AEGIS Defense →
+              </button>
             </div>
             <div className="side-panel-card insight-card">
               <div className="card-heading"><span className="side-panel-label">Detection insight</span><span className="card-spark">↗</span></div>

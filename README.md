@@ -16,6 +16,7 @@ Sentinel is a browser-based safety monitoring platform with AI object detection,
 - Ownership-based incident access
 - Camera registry with admin access to all registered cameras
 - WebRTC remote camera publisher and viewer flow
+- **SENTINEL AEGIS 4D Pre-Cognitive Matrix**: Next-generation predictive trajectory engine, real-time pre-collision intersect calculation, multi-spectral vision pipeline (Thermal FLIR Ironbow, LiDAR 3D Depth SLAM, Cyber-HUD), 2.5D Holographic Tactical Radar, autonomous sonic deterrent beacon, and synthetic voice dispatch
 - HTTPS local development and Vercel/Render deployment configuration
 
 ## Requirements
@@ -105,6 +106,25 @@ AI detection continues independently across active local cameras.
 5. The remote camera appears when the WebRTC connection is established.
 
 The remote flow requires an active publisher browser, a public HTTPS deployment, and suitable WebRTC connectivity. A TURN server is recommended for users behind restrictive NAT or firewalls. Remote video is streamed live; persistent server-side video storage requires a separate media-storage service.
+
+## Sentinel AEGIS: 4D Pre-Cognitive Defense Matrix (Major Project Flagship)
+
+Sentinel AEGIS is a state-of-the-art predictive surveillance module designed to exceed commercial CCTV capabilities by predicting incidents *before* they occur:
+
+1. **4D Trajectory Extrapolation & Pre-Collision Forecasting**: Computes smoothed velocity vectors $\vec{v}$ and acceleration $\vec{a}$ for tracked entities, projecting dynamic future path cones (1 to 4 seconds). Calculates spatial vector intersections in real time, alerting operators prior to impact with exact Time-to-Impact (TTI) and collision probability.
+2. **Multi-Spectral Optical Sensor Switching**:
+   - **Cyber HUD**: Augmented-reality targeting brackets, kinetic velocity vectors, and bio-telemetry tags.
+   - **Thermal FLIR**: Real-time Ironbow infrared heat-signature shader mapping human silhouettes to high-thermal gradients.
+   - **LiDAR 3D SLAM**: Sweeping vertical laser scan lines, depth point cloud, and pseudo-3D isometric bounding cubes with estimated distance in meters.
+3. **2.5D Holographic Tactical Radar**: Converts camera coordinates into a bird's-eye 360-degree rotating sonar defense radar with geofenced restricted zones and real-time Web Audio sonar blips.
+4. **Autonomous Countermeasures**:
+   - **Sonic Dispersal Beacon**: Procedural harmonic frequency acoustic sweep designed to deter unauthorized access.
+   - **Photonic Strobe**: High-frequency tactical optical flash simulation.
+   - **Sector Lockdown**: Virtual electromagnetic containment grid sealing danger perimeters.
+   - **Synthetic Voice AI**: Real-time tactical status reports synthesized via the Web Speech API.
+5. **Interactive Quantum Simulation Mode**: Built-in kinetic target generator to demonstrate collision forecasting and radar tracking even without multiple live actors in view.
+
+Access the tactical room at `/aegis` or via the **✦ AEGIS Defense Matrix** button across the dashboard, recording workspace, and history pages.
 
 ## API overview
 

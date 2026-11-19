@@ -6,6 +6,12 @@ export const signalingUrl = (cameraId) => {
   return `${websocketBase}/api/signaling?cameraId=${encodeURIComponent(cameraId)}&token=${encodeURIComponent(localStorage.getItem('sentinel_token') || '')}`;
 };
 
+export const eventsUrl = () => {
+  const base = API_BASE || window.location.origin;
+  const websocketBase = base.replace(/^http/i, 'ws');
+  return `${websocketBase}/api/events?token=${encodeURIComponent(localStorage.getItem('sentinel_token') || '')}`;
+};
+
 export const apiRequest = async (path, options = {}) => {
   const token = localStorage.getItem('sentinel_token');
   let response;

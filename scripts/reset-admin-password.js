@@ -28,7 +28,11 @@ if (!userExists) {
   throw new Error(`Configured admin account ${email} does not exist in the database.`);
 }
 
-const password = crypto.randomBytes(18).toString('base64url');
+const requestedPassword = process.env.ADMIN_RESET_PASSWORD;
+if (requestedPassword && requestedPassword.length < 8) {
+  throw new Error('ADMIN_RESET_PASSWORD must be at least 8 characters long.');
+}
+const password = requestedPassword || crypto.randomBytes(18).toString('base64url');
 const passwordHash = bcrypt.hashSync(password, 12);
 const update = database.prepare('UPDATE users SET password_hash = ?, active = 1, role = ? WHERE email = ?');
 update.run([passwordHash, 'admin', email]);
@@ -44,5 +48,9 @@ const updatedEnv = /^ADMIN_PASSWORD=.*$/m.test(envContent)
 fs.writeFileSync(envPath, updatedEnv);
 
 console.log(`Admin password reset for ${email}.`);
-console.log(`New password: ${password}`);
-console.log('Save this password now; it is shown only once.');
+if (requestedPassword) {
+  console.log('The requested password has been saved to the local environment and database.');
+} else {
+  console.log(`New password: ${password}`);
+  console.log('Save this password now; it is shown only once.');
+}

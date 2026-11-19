@@ -1,0 +1,264 @@
+/* ══════════════════════════════════════════════════════════════════
+   SENTINEL — COMMAND DASHBOARD STYLESHEET
+   Electric Cyan / Emerald Stealth — Professional Command Aesthetic
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── Clock Widget ── */
+.dash-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 6px 12px;
+  background: rgba(6, 182, 212, 0.07);
+  border: 1px solid rgba(6, 182, 212, 0.18);
+  border-radius: 9px;
+  line-height: 1;
+}
+.dash-clock-time {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--primary-light);
+  letter-spacing: 1px;
+}
+.dash-clock-label {
+  font-size: 0.58rem;
+  letter-spacing: 1.2px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* ── AEGIS Header Button ── */
+.dash-aegis-btn {
+  position: relative;
+  background: rgba(6, 182, 212, 0.1) !important;
+  border-color: rgba(6, 182, 212, 0.4) !important;
+  color: var(--primary-light) !important;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  overflow: hidden;
+}
+.dash-aegis-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.14), rgba(16, 185, 129, 0.08));
+  opacity: 0;
+  transition: opacity 0.22s;
+}
+.dash-aegis-btn:hover::before { opacity: 1; }
+.dash-aegis-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+  margin-right: 4px;
+  animation: aegis-pulse 2s ease-in-out infinite;
+}
+@keyframes aegis-pulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(16, 185, 129, 0.7); }
+  50% { box-shadow: 0 0 14px rgba(16, 185, 129, 1); }
+}
+
+/* ── Hero Status ── */
+.dash-hero-status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.dash-uptime {
+  font-size: 0.6rem;
+  color: var(--success);
+  letter-spacing: 1px;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ── KPI Cards ── */
+.dash-kpi-num {
+  font-size: 1.9rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em;
+  line-height: 1 !important;
+  margin: 6px 0 4px !important;
+  display: block;
+}
+.command-summary {
+  grid-template-columns: repeat(6, 1fr);
+}
+@media (max-width: 1100px) { .command-summary { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 680px)  { .command-summary { grid-template-columns: repeat(2, 1fr); } }
+
+.dash-kpi-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s;
+}
+.dash-kpi-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  opacity: 0;
+  transition: opacity 0.22s;
+}
+.dash-kpi-card:hover { transform: translateY(-3px); border-color: rgba(6, 182, 212, 0.35); }
+.dash-kpi-card:hover::after { opacity: 1; }
+
+/* ── Dashboard Grid ── */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 20px;
+}
+.dash-aegis-spotlight {
+  grid-column: 1;
+  grid-row: 1;
+}
+.dash-actions-card {
+  grid-column: 2;
+  grid-row: 1;
+}
+.dash-timeline-card {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: auto !important;
+}
+@media (max-width: 860px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .dash-aegis-spotlight, .dash-actions-card, .dash-timeline-card {
+    grid-column: 1; grid-row: auto;
+  }
+}
+
+/* ── AEGIS Spotlight Card ── */
+.dash-aegis-spotlight {
+  background:
+    radial-gradient(ellipse at 90% 10%, rgba(6, 182, 212, 0.18), transparent 48%),
+    radial-gradient(ellipse at 10% 90%, rgba(16, 185, 129, 0.12), transparent 48%),
+    linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, var(--bg-card) 60%) !important;
+  border-color: rgba(6, 182, 212, 0.3) !important;
+}
+.dash-aegis-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0 20px;
+}
+.dash-aegis-tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(6, 182, 212, 0.1);
+  border: 1px solid rgba(6, 182, 212, 0.28);
+  color: var(--primary-light);
+  font-family: 'JetBrains Mono', Consolas, monospace;
+}
+.dash-aegis-launch-btn {
+  background: linear-gradient(135deg, #06b6d4, #10b981) !important;
+  color: #000 !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.3px;
+  box-shadow: 0 6px 24px rgba(6, 182, 212, 0.35), 0 2px 8px rgba(0,0,0,.2);
+}
+.dash-aegis-launch-btn:hover {
+  box-shadow: 0 10px 32px rgba(6, 182, 212, 0.5), 0 4px 12px rgba(0,0,0,.24) !important;
+  transform: translateY(-2px) !important;
+}
+
+/* ── Action Card ── */
+.dash-actions-card {
+  background:
+    radial-gradient(ellipse at 80% 15%, rgba(16, 185, 129, 0.12), transparent 48%),
+    linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, var(--bg-card) 60%) !important;
+  border-color: rgba(16, 185, 129, 0.2) !important;
+}
+.dash-action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  width: 100%;
+}
+.dash-history-btn {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.08)) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  color: #10b981 !important;
+}
+.dash-history-btn:hover {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(16, 185, 129, 0.15)) !important;
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25) !important;
+}
+
+/* ── Timeline Card ── */
+.dash-timeline-card .timeline-item {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.dash-timeline-card .timeline-item:last-child { border-bottom: none; }
+.dash-timeline-card .timeline-item:hover { background: rgba(6, 182, 212, 0.03); border-radius: 8px; }
+
+/* ── Light Mode Overrides ── */
+:root[data-theme="light"] .dash-aegis-spotlight {
+  background:
+    radial-gradient(ellipse at 90% 10%, rgba(8, 145, 178, 0.1), transparent 48%),
+    radial-gradient(ellipse at 10% 90%, rgba(5, 150, 105, 0.07), transparent 48%),
+    linear-gradient(135deg, #e6f7fb 0%, #fff 60%) !important;
+  border-color: #c8dce9 !important;
+}
+:root[data-theme="light"] .dash-actions-card {
+  background:
+    radial-gradient(ellipse at 80% 15%, rgba(5, 150, 105, 0.07), transparent 48%),
+    linear-gradient(135deg, #e8f7f2 0%, #fff 60%) !important;
+  border-color: #c8dce9 !important;
+}
+:root[data-theme="light"] .dash-clock {
+  background: rgba(8, 145, 178, 0.06);
+  border-color: rgba(8, 145, 178, 0.2);
+}
+:root[data-theme="light"] .dash-aegis-tag {
+  background: rgba(8, 145, 178, 0.08);
+  border-color: rgba(8, 145, 178, 0.25);
+  color: var(--primary-dark);
+}
+:root[data-theme="light"] .dash-aegis-launch-btn {
+  color: #fff !important;
+}
+
+/* ── System theme = light inherit ── */
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] .dash-aegis-spotlight {
+    background:
+      radial-gradient(ellipse at 90% 10%, rgba(8, 145, 178, 0.1), transparent 48%),
+      radial-gradient(ellipse at 10% 90%, rgba(5, 150, 105, 0.07), transparent 48%),
+      linear-gradient(135deg, #e6f7fb 0%, #fff 60%) !important;
+    border-color: #c8dce9 !important;
+  }
+  :root[data-theme="system"] .dash-actions-card {
+    background:
+      radial-gradient(ellipse at 80% 15%, rgba(5, 150, 105, 0.07), transparent 48%),
+      linear-gradient(135deg, #e8f7f2 0%, #fff 60%) !important;
+    border-color: #c8dce9 !important;
+  }
+  :root[data-theme="system"] .dash-clock {
+    background: rgba(8, 145, 178, 0.06);
+    border-color: rgba(8, 145, 178, 0.2);
+  }
+  :root[data-theme="system"] .dash-aegis-tag {
+    background: rgba(8, 145, 178, 0.08);
+    border-color: rgba(8, 145, 178, 0.25);
+    color: var(--primary-dark);
+  }
+  :root[data-theme="system"] .dash-aegis-launch-btn {
+    color: #fff !important;
+  }
+}
